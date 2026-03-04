@@ -18,7 +18,7 @@ const (
 	caFetchTimeout    = 15 * time.Second
 	caFetchMaxRetries = 3
 	caFetchRetryDelay = 2 * time.Second
-	caHTTPPort        = "8090"
+	caHTTPPort        = "8082"
 	caEndpoint        = "/api/v1/agent/ca"
 )
 

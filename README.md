@@ -1,182 +1,273 @@
 # 🛡️ Enterprise EDR Platform
 
-## 📖 Executive Summary
+<div align="center">
 
-Welcome to our **Enterprise Endpoint Detection and Response (EDR) Platform**, developed as a comprehensive senior graduation project. This platform provides robust, real-time threat detection and response capabilities for Windows environments. 
+![Go](https://img.shields.io/badge/Go-1.24-00ADD8?style=for-the-badge&logo=go)
+![React](https://img.shields.io/badge/React-TypeScript-61DAFB?style=for-the-badge&logo=react)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=for-the-badge&logo=docker)
+![Kafka](https://img.shields.io/badge/Apache-Kafka-231F20?style=for-the-badge&logo=apachekafka)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?style=for-the-badge&logo=postgresql)
 
-At its core, the system is designed to provide **real-time endpoint telemetry**, identify malicious activities using industry-standard **Sigma rule detection**, and execute rapid incident response through a powerful **C2 (Command and Control) response mechanism**. It is built with enterprise-grade resilience, security, and scalability in mind.
+**منصة اكتشاف التهديدات والاستجابة على مستوى المؤسسات**  
+*Enterprise Endpoint Detection & Response — Senior Graduation Project*
 
----
-
-## 🏗️ Key Architectural Features
-
-Our EDR platform is engineered leveraging modern system design patterns to ensure high availability and security:
-
-- 🔬 **Microservices Architecture:** Independently scalable components communicating seamlessly, ensuring fault isolation and rapid feature iteration.
-- 🔐 **Zero Trust Security:** Enforced strict mutual TLS (mTLS) for agent-server communication and JWT-based authentication for all dashboard and API interactions.
-- ⚡ **Event-Driven Processing:** Powered by **Apache Kafka**, allowing the system to handle massive streams of endpoint telemetry asynchronously with high throughput and low latency.
-- 🛡️ **Self-Healing & Zero Data Loss:** Built-in resilience mechanisms including Write-Ahead Logging (WAL) and local fallback queues on the agent, guaranteeing that no vital security telemetry is lost even during unexpected network outages.
+</div>
 
 ---
 
-## 🧩 Component Overview
+## 📖 نظرة عامة
 
-The architecture is divided into 6 main, highly-specialized components:
-
-1. **Windows Agent (Go):** A lightweight, highly-optimized sensor running on Windows endpoints to collect telemetry and execute active response commands.
-2. **Connection Manager (Go):** The secure gateway that handles thousands of concurrent mTLS agent connections and routes telemetry securely.
-3. **Sigma Engine (Go):** The real-time streaming analytics engine that evaluates incoming telemetry against Sigma rules to generate actionable alerts.
-4. **Data Layer (PostgreSQL/Redis):** Reliable persistence for configuration, alerts, and state management (PostgreSQL), paired with high-speed caching (Redis).
-5. **Message Broker (Kafka/Zookeeper):** The central nervous system for event-driven telemetry distribution.
-6. **SOC Dashboard (React/TypeScript):** A modern, responsive unified Security Operations Center interface for threat hunting, agent management, and alert triage.
+منصة **EDR** متكاملة مبنية بمعمارية Microservices تُوفّر رصداً لحظياً للتهديدات الأمنية على أجهزة Windows وتنفيذ استجابة فورية. المنصة تعتمد على معايير الصناعة مثل **Sigma Rules** للكشف، و**mTLS** لأمن الاتصالات، و**Apache Kafka** لمعالجة الأحداث.
 
 ---
 
-## 📋 Prerequisites
+## 🏗️ المعمارية
 
-Before deploying the platform, ensure your environments meet the following requirements:
-
-### Server Environment
-- **OS:** Linux or Windows with WSL2 enabled
-- **Containerization:** Docker installed
-- **Orchestration:** Docker Compose installed
-
-### Agent Environment
-- **OS:** Windows Operating System
-- **Compiler:** Go 1.24 or higher (if building from source)
-- **Permissions:** **Administrator privileges** are strictly required to collect system-level telemetry and execute response actions.
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                        SOC Dashboard                           │
+│                    React + TypeScript (Nginx)                   │
+│                       localhost:8088                            │
+└──────────────────────────┬──────────────────────────────────────┘
+                           │ HTTP REST
+           ┌───────────────┴───────────────┐
+           │                               │
+  ┌────────▼─────────┐           ┌─────────▼────────┐
+  │ Connection Manager│           │  Sigma Engine    │
+  │   Go — gRPC/REST │           │  Go — REST API   │
+  │  :50051 / :8082  │           │     :8080        │
+  └────────┬─────────┘           └─────────┬────────┘
+           │ mTLS gRPC                     │
+    ┌──────┘                               │
+    │                         ┌────────────┘
+  ┌─▼──────────┐         ┌────▼──────┐
+  │ Windows    │         │   Kafka   │
+  │   Agent   │────────►│  Broker   │
+  │  (Go.exe) │  events  │  :9092    │
+  └────────────┘         └─────┬─────┘
+                               │
+                    ┌──────────┴──────────┐
+               ┌────▼─────┐         ┌────▼─────┐
+               │PostgreSQL│         │  Redis   │
+               │  :5433   │         │  :6379   │
+               └──────────┘         └──────────┘
+```
 
 ---
 
-## 🚀 Server Deployment (Step-by-Step)
+## 🧩 المكوّنات
 
-Deploying the backend infrastructure is fully containerized for simplicity:
-
-1. **Clone the repository:**
-   ```bash
-   git clone https://github.com/your-org/edr-platform.git
-   cd edr-platform
-   ```
-
-2. **Spin up the infrastructure:**
-   ```bash
-   docker compose up -d --build
-   ```
-   > *Note: This will provision the PostgreSQL database, Redis, Zookeeper, Kafka broker, Connection Manager, Sigma Engine, and the React Dashboard.*
+| المكوّن | التقنية | الوظيفة |
+|---------|---------|---------|
+| **Windows Agent** | Go 1.24 | جمع التيليمتري من ETW/WMI/Registry وإرساله عبر gRPC |
+| **Connection Manager** | Go + gRPC | بوابة الأمان: يدير آلاف اتصالات الـ mTLS ويُوجّه الأحداث |
+| **Sigma Engine** | Go + Kafka | محرك الكشف الفوري يُقيّم الأحداث مقابل Sigma Rules |
+| **SOC Dashboard** | React + TypeScript | واجهة المحلل الأمني: إدارة الـ Agents، الـ Alerts، والاستجابة |
+| **PostgreSQL** | v16 | تخزين دائم للـ Agents، الشهادات، الـ Alerts، والسياسات |
+| **Redis** | v7 | كاش سريع وإدارة الجلسات |
+| **Apache Kafka** | v7.5 | نظام messaging عالي الأداء لتوزيع الأحداث |
 
 ---
 
-## 💻 Agent Deployment & Configuration
+## ✨ المميزات الرئيسية
 
-To deploy the agent on a Windows endpoint, follow these steps carefully. 
+- 🔐 **Zero Trust Security** — mTLS لجميع اتصالات الـ Agent، JWT للـ Dashboard
+- 🤖 **Auto-Enrollment** — الـ Agent يسجّل نفسه تلقائياً ويحصل على شهادته من السيرفر
+- ⚡ **Real-time Detection** — معالجة فورية للأحداث عبر Kafka streaming
+- 🔄 **Self-Healing** — الـ Agent يُعيد الاتصال تلقائياً مع exponential backoff
+- 💾 **Zero Data Loss** — WAL وقائمة انتظار محلية تضمن عدم فقدان أي حدث
+- 📊 **Sigma Rules** — معيار صناعي مفتوح للكشف عن التهديدات
+- 🎯 **C2 Response** — تنفيذ أوامر فورية: عزل الجهاز، إيقاف تشغيل، إعادة تشغيل، إنهاء عملية
 
-### 1. Configuration (`config.yaml`)
+---
 
-You must configure the agent before running it. Create a file named `config.yaml` in your agent directory using the template below.
+## 🚀 التثبيت السريع
 
-> [!CAUTION]
-> **CRITICAL CONFIGURATION REQUIRED**
-> Before starting the agent, you **MUST** modify the following two fields in the `config.yaml` below:
-> 1. `server.address` ➡️ Change this to your Server's actual IP address.
-> 2. `certs.bootstrap_token` ➡️ Change this to your Server's generated enrollment token.
+### المتطلبات
+
+| الأداة | الإصدار |
+|--------|---------|
+| Docker Desktop | 4.x+ (WSL2 backend) |
+| Go | 1.24+ |
+| Git | أي إصدار حديث |
+| WSL 2 | (لـ Windows فقط) |
+
+### 1. جلب المشروع
+
+```bash
+git clone https://github.com/Edrplatform/edr-platform.git
+cd edr-platform
+```
+
+### 2. توليد الشهادات (ضروري)
+
+```bash
+# على Linux مباشرة أو WSL على Windows
+chmod +x connection-manager/scripts/generate_certs.sh
+./connection-manager/scripts/generate_certs.sh
+```
+
+> [!WARNING]
+> على **Windows**: تأكد أن `connection-manager/certs/jwt_public.pem` هو **ملف** وليس مجلداً.  
+> إذا كان مجلداً، شغّل: `rm -rf certs/jwt_public.pem && openssl rsa -in certs/jwt_private.pem -pubout -out certs/jwt_public.pem`
+
+### 3. تشغيل السيرفر
+
+```bash
+docker compose up -d --build
+```
+
+انتظر حتى تصبح **جميع الخدمات** `healthy` (60-90 ثانية):
+
+```bash
+docker ps
+```
+
+### 4. إنشاء Enrollment Token للـ Agent
+
+```powershell
+# في PowerShell
+$login = Invoke-RestMethod -Method POST -Uri "http://localhost:8082/api/v1/auth/login" `
+    -ContentType "application/json" -Body '{"username":"admin","password":"admin"}'
+
+$enroll = Invoke-RestMethod -Method POST -Uri "http://localhost:8082/api/v1/enrollment-tokens" `
+    -ContentType "application/json" `
+    -Headers @{"Authorization" = "Bearer $($login.access_token)"} `
+    -Body '{"description":"My Agent","max_uses":10}'
+
+Write-Host "Token: $($enroll.token)"
+```
+
+### 5. بناء وتشغيل الـ Agent (Windows)
+
+أنشئ `win_edrAgent/config/dev-local.yaml`:
 
 ```yaml
 server:
-    address: 192.168.152.1:50051  # ⚠️ CHANGE ME: Update to your server's IP
-    insecure: false
-    timeout: 30s
-    reconnect_delay: 1s
-    max_reconnect_delay: 30s
-    heartbeat_interval: 30s
+  address: "SERVER_IP:50051"   # ← IP السيرفر أو localhost
+  insecure: false
 
 agent:
-    id: 599d30c7-3ba5-48b3-8d11-c61e5486d683
-    hostname: WINDOWS-DBD6CUS
-    batch_size: 50
-    batch_interval: 1s
-    buffer_size: 5000
-    compression: snappy
-    queue_dir: C:\ProgramData\EDR\queue
-    max_queue_size_mb: 500
+  id: ""
+  hostname: ""
+  batch_size: 50
+  batch_interval: 1s
+  buffer_size: 5000
+  compression: snappy
 
 collectors:
-    etw_enabled: true
-    etw_session_name: EDRAgentSession
-    wmi_enabled: true
-    wmi_interval: 1h0m0s
-    registry_enabled: true
-    file_enabled: true
-    network_enabled: true
-
-filtering:
-    exclude_processes:
-        - svchost.exe
-        - csrss.exe
-        - services.exe
-        - smss.exe
-        - wininit.exe
-        - winlogon.exe
-        - dwm.exe
-        - taskhostw.exe
-        - RuntimeBroker.exe
-        - SearchIndexer.exe
-        - MsMpEng.exe
-        - agent.exe
-    exclude_ips:
-        - 127.0.0.1
-        - ::1
-        - 0.0.0.0
-        - 169.254.0.0/16
-    exclude_registry:
-        - HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing
-        - HKLM\SYSTEM\CurrentControlSet\Services\bam\State
-    exclude_paths:
-        - C:\Windows\Temp
-        - C:\Users\*\AppData\Local\Temp
-        - C:\Windows\SoftwareDistribution
-    include_paths:
-        - C:\Windows\System32
-        - C:\Program Files
-        - C:\Program Files (x86)
+  etw_enabled: true    # يحتاج صلاحيات Administrator
+  wmi_enabled: true
+  registry_enabled: true
+  file_enabled: true
+  network_enabled: true
 
 logging:
-    level: DEBUG
-    file_path: C:\ProgramData\EDR\logs\agent.log
-    max_size_mb: 100
-    max_age_days: 7
+  level: "INFO"
+  file_path: "C:\\ProgramData\\EDR\\logs\\agent.log"
 
 certs:
-    cert_path: C:\ProgramData\EDR\certs\client.crt
-    key_path: C:\ProgramData\EDR\certs\private.key
-    ca_path: C:\ProgramData\EDR\certs\ca-chain.crt
-    bootstrap_token: a6ad5917452929ad733d3d956bf8e866c324865d17581b25533af46e06f6c4e8 # ⚠️ CHANGE ME: Update to your actual token
+  cert_path: "C:\\ProgramData\\EDR\\certs\\client.crt"
+  key_path:  "C:\\ProgramData\\EDR\\certs\\private.key"
+  ca_path:   "C:\\ProgramData\\EDR\\certs\\ca-chain.crt"
+  bootstrap_token: "TOKEN_من_الخطوة_4"  # ← الصق الـ Token هنا
 ```
 
-### 2. Compilation and Execution
+```powershell
+# بناء الـ Agent (من مجلد win_edrAgent)
+$env:CGO_ENABLED="0"; $env:GOOS="windows"; $env:GOARCH="amd64"
+go build -ldflags "-X main.Version=1.0.0" -o bin\agent.exe .\cmd\agent
 
-1. Build the agent binary using Go:
-   ```cmd
-   go build -o agent.exe .
-   ```
-2. **Open an Administrator Command Prompt** or PowerShell.
-3. Run the agent:
-   ```cmd
-   .\agent.exe -config config.yaml
-   ```
+# تشغيل (يحتاج Administrator للـ ETW collectors)
+.\bin\agent.exe -config config\dev-local.yaml
+```
 
 ---
 
-## 🧪 Verification & Usage
+## ✅ التحقق من عمل المنصة
 
-Once the server and agent are deployed, you can verify the system is fully operational via the SOC Dashboard:
+بعد تشغيل السيرفر والـ Agent:
 
-1. **Access the Dashboard:** Open your web browser and navigate to `http://localhost` (or the server's IP address).
-2. **Verify Agent Status:** Navigate to the **Agents** tab. You should see your Windows endpoint listed with an **"Online"** status indicator.
-3. **Execute C2 Commands:** 
-   - Click on the active agent to open its details.
-   - Use the command interface to issue an active response command, such as **"Restart Machine"** or **"Isolate Network"**.
-   - Verify the action is successfully executed on the target Windows VM.
+1. **افتح الـ Dashboard:** [http://localhost:8088](http://localhost:8088)
+2. **تسجيل الدخول:** `admin` / `admin`
+3. **تحقق من الـ Agent:** انتقل إلى تبويب **Agents** — يجب أن يظهر جهازك بحالة **Online**
+4. **اختبر الاستجابة:** اضغط على الـ Agent وأرسل أمر **Heartbeat** أو **Collect Forensics**
+
+### التحقق من لوج السيرفر
+
+```bash
+docker logs edr-platform-connection-manager-1 --tail 20
+```
+
+ابحث عن:
+```json
+{"msg":"=== Agent came ONLINE (stream opened) ===","agent_id":"..."}
+{"msg":"Agent status updated in PostgreSQL","status":"online"}
+```
 
 ---
 
-*Developed  by the EDR Graduation Project Team.*
+## 🗺️ المنافذ والخدمات
+
+| الخدمة | المنفذ | الاستخدام |
+|--------|--------|-----------|
+| Dashboard | `8088` | واجهة المستخدم الرئيسية |
+| Connection Manager REST | `8082` | REST API + `/healthz` |
+| Connection Manager gRPC | `50051` | اتصال الـ Agent |
+| Sigma Engine | `8080` | محرك الكشف |
+| Kafka UI | `8081` | مراقبة رسائل Kafka |
+| PostgreSQL | `5433` | قاعدة البيانات |
+| Redis | `6379` | كاش |
+
+---
+
+## 📚 الوثائق
+
+| الملف | الوصف |
+|-------|-------|
+| [`docs/INSTALL_GUIDE.md`](docs/INSTALL_GUIDE.md) | 🔧 **دليل التثبيت الكامل** — خطوة بخطوة مع حل المشاكل |
+| [`docs/RUN_GUIDE.md`](docs/RUN_GUIDE.md) | ▶️ دليل التشغيل |
+| [`docs/DEPLOY.md`](docs/DEPLOY.md) | 🚢 دليل النشر على الإنتاج |
+| [`component_architecture_breakdown.md`](component_architecture_breakdown.md) | 🏗️ شرح مفصّل للمعمارية |
+| [`win_edrAgent/agent_deep_dive.md`](win_edrAgent/agent_deep_dive.md) | 🤖 تفاصيل تقنية عميقة عن الـ Agent |
+
+> **للتثبيت أول مرة:** ابدأ بـ [`docs/INSTALL_GUIDE.md`](docs/INSTALL_GUIDE.md)
+
+---
+
+## 🔐 الأمان
+
+> [!CAUTION]
+> هذا المشروع لأغراض **تعليمية وبحثية**. الشهادات المُولَّدة بـ `generate_certs.sh` هي شهادات تطوير فقط.  
+> **لا تستخدمها في بيئة الإنتاج** — استخدم CA موثوقة وشهادات مُوقَّعة رسمياً.
+
+- بيانات الـ admin الافتراضية: `admin` / `admin` — **غيّرها فوراً**
+- جميع الاتصالات بين الـ Agent والسيرفر تعتمد mTLS (التحقق المتبادل)
+- الـ JWT tokens تنتهي صلاحيتها خلال 24 ساعة (قابل للتعديل)
+
+---
+
+## 🛠️ التطوير
+
+```bash
+# تشغيل Connection Manager فقط (للتطوير)
+cd connection-manager
+go run ./cmd/server -config config/config.yaml
+
+# تشغيل الـ Agent في وضع debug
+cd win_edrAgent
+go run ./cmd/agent -config config/dev-local.yaml -debug
+
+# إعادة بناء خدمة واحدة في Docker
+docker compose up -d --build connection-manager
+```
+
+---
+
+## 📄 الرخصة
+
+هذا المشروع تعليمي — مشروع تخرج.
+
+---
+
+*تم التطوير بواسطة فريق مشروع تخرج EDR — 2026*

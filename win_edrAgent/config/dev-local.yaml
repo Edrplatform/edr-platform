@@ -1,0 +1,47 @@
+server:
+    address: localhost:50051
+    insecure: false
+    timeout: 30s
+    reconnect_delay: 2s
+    max_reconnect_delay: 30s
+    heartbeat_interval: 30s
+agent:
+    id: 352b9264-9b47-4ee3-af03-99546b392877
+    hostname: ""
+    batch_size: 10
+    batch_interval: 2s
+    buffer_size: 1000
+    compression: snappy
+    queue_dir: C:\ProgramData\EDR\queue
+    max_queue_size_mb: 500
+collectors:
+    etw_enabled: false
+    etw_session_name: EDRAgentSession
+    wmi_enabled: false
+    wmi_interval: 1h0m0s
+    registry_enabled: false
+    file_enabled: false
+    network_enabled: false
+filtering:
+    exclude_processes:
+        - svchost.exe
+        - csrss.exe
+        - services.exe
+        - smss.exe
+        - agent.exe
+    exclude_ips:
+        - 127.0.0.1
+        - ::1
+    exclude_registry: []
+    exclude_paths: []
+    include_paths: []
+logging:
+    level: DEBUG
+    file_path: ""
+    max_size_mb: 10
+    max_age_days: 1
+certs:
+    cert_path: certs\client.crt
+    key_path: certs\client.key
+    ca_path: certs\ca.crt
+    bootstrap_token: 26814b8c95b1736a8ecf5420d5f56e3637dd832bb44ebfd47aa30fa713f3ae49
